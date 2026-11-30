@@ -8,6 +8,10 @@
 #include "mc/common/client/game/ClientInstance.h"
 #include "../../../JsPlugin.h"
 
+// Scripts previously needed server operator permissions (level > 1) to read other entities or call
+// attack/setVelocity/setStatusFlag on them. That gate is removed in this fork.
+static constexpr bool hasScriptEntityAccess() noexcept { return true; }
+
 JsValueRef JsEntityClass::entityIsValid(JsValueRef callee, bool isConstructor, JsValueRef* arguments,
                                         unsigned short argCount, void* callbackState) {
     JsEntity* ent = nullptr;
@@ -26,7 +30,7 @@ JsValueRef JsEntityClass::entityGetPos(JsValueRef callee, bool isConstructor, Js
     if (ent && ent->validate()) {
         auto actor = ent->getEntity();
         if (ent->level != JsEntity::AccessLevel::Restricted ||
-            SDK::ClientInstance::get()->getLocalPlayer()->getCommandPermissionLevel() > 1) {
+            hasScriptEntityAccess()) {
             auto thi = reinterpret_cast<JsEntityClass*>(callbackState);
             auto cl = thi->owner->getClass<JsVec3>();
 
@@ -48,7 +52,7 @@ JsValueRef JsEntityClass::entityGetRot(JsValueRef callee, bool isConstructor, Js
     if (ent && ent->validate()) {
         auto actor = ent->getEntity();
         if (ent->level != JsEntity::AccessLevel::Restricted ||
-            SDK::ClientInstance::get()->getLocalPlayer()->getCommandPermissionLevel() > 1) {
+            hasScriptEntityAccess()) {
             auto thi = reinterpret_cast<JsEntityClass*>(callbackState);
             auto cl = thi->owner->getClass<JsVec2>();
 
@@ -107,7 +111,7 @@ JsValueRef JsEntityClass::entityAttack(JsValueRef callee, bool isConstructor, Js
     JsEntity* ent = nullptr;
     JS::JsGetExternalData(arguments[0], reinterpret_cast<void**>(&ent));
     if (ent && ent->validate() && ent->getEntity() != SDK::ClientInstance::get()->getLocalPlayer() &&
-        SDK::ClientInstance::get()->getLocalPlayer()->getCommandPermissionLevel() > 1) {
+        hasScriptEntityAccess()) {
         auto actor = ent->getEntity();
         SDK::ClientInstance::get()->getLocalPlayer()->swing();
         SDK::ClientInstance::get()->getLocalPlayer()->gameMode->attack(actor);
@@ -253,7 +257,7 @@ JsValueRef JsEntityClass::entityGetPosInterpolated(JsValueRef callee, bool isCon
     if (ent && ent->validate()) {
         auto actor = ent->getEntity();
         if (ent->level != JsEntity::AccessLevel::Restricted ||
-            SDK::ClientInstance::get()->getLocalPlayer()->getCommandPermissionLevel() > 1) {
+            hasScriptEntityAccess()) {
             auto thi = reinterpret_cast<JsEntityClass*>(callbackState);
             auto cl = thi->owner->getClass<JsVec3>();
 
@@ -280,7 +284,7 @@ JsValueRef JsEntityClass::entityGetPosPrev(JsValueRef callee, bool isConstructor
     if (ent && ent->validate()) {
         auto actor = ent->getEntity();
         if (ent->level != JsEntity::AccessLevel::Restricted ||
-            SDK::ClientInstance::get()->getLocalPlayer()->getCommandPermissionLevel() > 1) {
+            hasScriptEntityAccess()) {
             auto thi = reinterpret_cast<JsEntityClass*>(callbackState);
             auto cl = thi->owner->getClass<JsVec3>();
 
@@ -318,7 +322,7 @@ JsValueRef JsEntityClass::entitySetStatusFlag(JsValueRef callee, bool isConstruc
 
     JsEntity* ent = nullptr;
     JS::JsGetExternalData(arguments[0], reinterpret_cast<void**>(&ent));
-    if (ent && ent->validate() && SDK::ClientInstance::get()->getLocalPlayer()->getCommandPermissionLevel() > 1) {
+    if (ent && ent->validate() && hasScriptEntityAccess()) {
         auto actor = ent->getEntity();
         actor->setStatusFlag(Chakra::GetInt(arguments[1]), Chakra::GetBool(arguments[2]));
         return Chakra::GetUndefined();
@@ -360,7 +364,7 @@ JsValueRef JsEntityClass::entitySetVelocity(JsValueRef callee, bool isConstructo
     JS::JsGetExternalData(arguments[0], reinterpret_cast<void**>(&ent));
     if (ent && ent->validate()) {
         auto actor = ent->getEntity();
-        if (SDK::ClientInstance::get()->getLocalPlayer()->getCommandPermissionLevel() > 1) {
+        if (hasScriptEntityAccess()) {
             actor->getVelocity() = JsVec3::ToVec3(arguments[1]);
             return Chakra::GetUndefined();
         } else {
@@ -380,7 +384,7 @@ JsValueRef JsEntityClass::entityGetVelocity(JsValueRef callee, bool isConstructo
         auto actor = ent->getEntity();
 
         if (ent->level != JsEntity::AccessLevel::Restricted ||
-            SDK::ClientInstance::get()->getLocalPlayer()->getCommandPermissionLevel() > 1) {
+            hasScriptEntityAccess()) {
             auto thi = reinterpret_cast<JsEntityClass*>(callbackState);
             auto cl = thi->owner->getClass<JsVec3>();
 

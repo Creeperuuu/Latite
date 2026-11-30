@@ -17,5 +17,5 @@ public:
     bool validate();
     SDK::Actor* getEntity();
 
-    JsEntity(int64_t runtimeId, AccessLevel level = AccessLevel::Restricted);
+    JsEntity(int64_t runtimeId, AccessLevel level = AccessLevel::Operator);
 };

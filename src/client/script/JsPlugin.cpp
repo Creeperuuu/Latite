@@ -16,6 +16,24 @@ void JsPlugin::checkTrusted() {
 #else
 
     trusted = false;
+
+    // Local allowlist: plugin folder names (one per line, '#' for comments) in <Latite>/trusted_plugins.txt
+    {
+        std::ifstream allow(util::GetLatitePath() / "trusted_plugins.txt");
+        const std::string folder = util::WStrToStr(getFolderName());
+        std::string line;
+        while (std::getline(allow, line)) {
+            while (!line.empty() && (line.back() == '\r' || line.back() == ' ' || line.back() == '\t'))
+                line.pop_back();
+            if (line.empty() || line[0] == '#') continue;
+            if (line == folder) {
+                Logger::Info("Plugin '{}' trusted via trusted_plugins.txt", folder);
+                trusted = true;
+                return;
+            }
+        }
+    }
+
     auto response = http::request(
         L"GET", L"https://raw.githubusercontent.com/Imrglop/Latite-Releases/refs/heads/main/script_hashes.txt");
     if (!response) {

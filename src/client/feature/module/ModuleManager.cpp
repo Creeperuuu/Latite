@@ -3,6 +3,7 @@
 #include "modules/misc/TestModule.h"
 #include "modules/misc/DebugInfo.h"
 #include "modules/misc/Nickname.h"
+#include "modules/misc/PluginTrust.h"
 #include "modules/misc/ItemTweaks.h"
 #include "modules/misc/DebugInfo.h"
 #include "modules/misc/CommandShortcuts.h"
@@ -93,6 +94,7 @@ ModuleManager::ModuleManager() {
     this->items.push_back(std::make_shared<BlockOutline>());
     this->items.push_back(std::make_shared<MovableScoreboard>());
     this->items.push_back(std::make_shared<Nickname>());
+    this->items.push_back(std::make_shared<PluginTrust>());
     this->items.push_back(std::make_shared<ReachDisplay>());
     this->items.push_back(std::make_shared<MovableBossbar>());
     this->items.push_back(std::make_shared<ThirdPersonNametag>());

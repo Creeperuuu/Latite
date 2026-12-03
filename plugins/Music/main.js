@@ -31,10 +31,17 @@ function vbs(s) {
     return parts.length ? parts.join("&") : '""';
 }
 
+// filesystem.write needs a Uint8Array, not a string
+function writeText(path, text) {
+    const buf = new Uint8Array(text.length);
+    for (let i = 0; i < text.length; i++) buf[i] = text.charCodeAt(i) & 0xFF;
+    fsLib.write(path, buf);
+}
+
 // Run a command line with no visible window.
 function runHidden(cmdline) {
     const file = CONFIG.scriptDir + "\\latite_music_run.vbs";
-    fsLib.write(file, "CreateObject(\"WScript.Shell\").Run " + vbs(cmdline) + ", 0, False\r\n");
+    writeText(file, "CreateObject(\"WScript.Shell\").Run " + vbs(cmdline) + ", 0, False\r\n");
     os.openUri(file);
 }
 

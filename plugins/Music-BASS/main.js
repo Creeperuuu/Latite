@@ -18,6 +18,13 @@ const fsLib = require("filesystem");
 let kernel32 = null, shell32 = null, bass = null;
 let bassInit = false, stream = 0, poll = null;
 
+// filesystem.write needs a Uint8Array, not a string
+function writeText(path, text) {
+    const buf = new Uint8Array(text.length);
+    for (let i = 0; i < text.length; i++) buf[i] = text.charCodeAt(i) & 0xFF;
+    fsLib.write(path, buf);
+}
+
 function say(msg) { clientMessage("\u00a7b[Music]\u00a7r " + msg); }
 
 function loadMod(name) {
@@ -39,7 +46,7 @@ function run(file, params) {
 function clean(s) { return s.replace(/["\r\n]/g, " ").trim(); }
 function isUrl(s) { return /^https?:\/\//i.test(s); }
 
-function pipeSend(cmd) { fsLib.write(PIPE, JSON.stringify({ command: cmd }) + "\n"); }
+function pipeSend(cmd) { writeText(PIPE, JSON.stringify({ command: cmd }) + "\n"); }
 
 // ---------- mpv ----------
 function mpvStop() {
@@ -93,7 +100,7 @@ function bassStart(url, title) {
 function bassPlay(q) {
     if (!bassSetup()) return;
     if (isUrl(q) && !/youtube\.com|youtu\.be/i.test(q)) { bassStart(q, q); return; }
-    try { fsLib.write(URL_FILE, ""); } catch (e) {}
+    try { writeText(URL_FILE, ""); } catch (e) {}
     const target = isUrl(q) ? q : "ytsearch1:" + q;
     run("cmd.exe", "/c \"\"" + CONFIG.ytdlpPath + "\" -f \"ba[ext=m4a]/ba\" --no-playlist --print \"%(title)s\" --print \"%(urls)s\" \"" +
         target + "\" > \"" + URL_FILE + "\" 2>&1\"");

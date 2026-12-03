@@ -8,6 +8,7 @@ const CONFIG = {
     ytdlpPath: "yt-dlp",             // full path if yt-dlp is not on PATH
     scriptDir: "C:\\Users\\Public",  // any writable folder for the launcher file
     volume: 70,
+    fast: true,                      // resolve with ONE yt-dlp run, then give mpv the direct link (quicker start)
     debug: false                     // true = show a console window with mpv's output (for troubleshooting)
 };
 
@@ -58,19 +59,33 @@ function stopMpv() {
     return true;
 }
 
-function clean(s) { return s.replace(/["%\r\n]/g, " ").trim().substring(0, 150); }
+function clean(s) { return s.replace(/["%'\r\n]/g, " ").trim().substring(0, 150); }
 function isUrl(s) { return /^https?:\/\//i.test(s); }
+
+function quoteIfSpace(p) { return /\s/.test(p) ? "\"" + p + "\"" : p; }
 
 function play(q) {
     stopMpv();
     pipe = "latite-mpv-" + Date.now();
-    const exe = /\s/.test(CONFIG.mpvPath) ? "\"" + CONFIG.mpvPath + "\"" : CONFIG.mpvPath;
-    let cmd = exe + " --no-video --force-window=no" + (CONFIG.debug ? "" : " --really-quiet") + " --ytdl-format=bestaudio" +
+    const exe = quoteIfSpace(CONFIG.mpvPath);
+    const ytdlp = quoteIfSpace(CONFIG.ytdlpPath);
+    let opts = "--no-config --no-video --force-window=no" + (CONFIG.debug ? "" : " --really-quiet") +
         " --volume=" + CONFIG.volume + " --input-ipc-server=\\\\.\\pipe\\" + pipe;
-    if (CONFIG.ytdlpPath !== "yt-dlp") cmd += " --script-opts=ytdl_hook-ytdl_path=\"" + CONFIG.ytdlpPath + "\"";
-    cmd += " \"" + (isUrl(q) ? q : "ytdl://ytsearch:" + q) + "\"";
-    runHidden(CONFIG.debug ? "cmd /k \"" + cmd + "\"" : cmd);
-    say("Playing: " + q);
+    let cmd;
+    if (CONFIG.fast) {
+        // one yt-dlp run (search + extract), then mpv plays the direct audio link
+        const target = isUrl(q) ? q : "ytsearch1:" + q;
+        const resolve = ytdlp + " -f bestaudio --no-playlist --playlist-items 1 --no-warnings -g \"" + target + "\"";
+        cmd = "cmd " + (CONFIG.debug ? "/k" : "/c") + " for /f \"delims=\" %u in ('" + resolve + "') do " +
+            exe + " " + opts + " --ytdl=no \"%u\"";
+    } else {
+        opts += " --ytdl-format=bestaudio";
+        if (CONFIG.ytdlpPath !== "yt-dlp") opts += " --script-opts=ytdl_hook-ytdl_path=\"" + CONFIG.ytdlpPath + "\"";
+        cmd = exe + " " + opts + " \"" + (isUrl(q) ? q : "ytdl://ytsearch:" + q) + "\"";
+        if (CONFIG.debug) cmd = "cmd /k \"" + cmd + "\"";
+    }
+    runHidden(cmd);
+    say("Loading: " + q);
 }
 
 function addCmd(name, usage, desc, fn) {

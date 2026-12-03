@@ -1,5 +1,6 @@
 #pragma once
 #include "../JsWrapperClass.h"
+#include "client/feature/module/modules/misc/PluginTrust.h"
 #include "util/LMath.h"
 #include "util/ChakraUtil.h"
 #include <array>
@@ -38,12 +39,21 @@ public:
         Chakra::SetPropertyNumber(prototype, L"handle", 0.0);
     };
 
+    // Debug builds: always allowed. Release builds: only plugins the user listed in the Plugin Trust module.
+    static bool nativeAllowed() {
+#ifdef LATITE_DEBUG
+        return true;
+#else
+        return PluginTrust::isFolderTrusted(JsScript::getThis()->getPlugin()->getFolderName());
+#endif
+    }
+
     static JsValueRef CALLBACK getCallback(JsValueRef callee, bool isConstructor, JsValueRef* arguments,
                                            unsigned short argCount, void* callbackState) {
-#ifndef LATITE_DEBUG
-        Chakra::ThrowError(L"For security, NativeModule is disabled in release builds");
-        return JS_INVALID_REFERENCE;
-#endif
+        if (!nativeAllowed()) {
+            Chakra::ThrowError(L"NativeModule is only available in debug builds or to plugins listed in the Plugin Trust module");
+            return JS_INVALID_REFERENCE;
+        }
 
         if (!Chakra::VerifyArgCount(argCount, 2)) return JS_INVALID_REFERENCE;
         if (!Chakra::VerifyParameters({ { arguments[1], JsString } })) return JS_INVALID_REFERENCE;
@@ -74,10 +84,10 @@ public:
 
     static JsValueRef CALLBACK callCallback(JsValueRef callee, bool isConstructor, JsValueRef* arguments,
                                             unsigned short argCount, void* callbackState) {
-#ifndef LATITE_DEBUG
-        Chakra::ThrowError(L"For security, NativeModule is disabled in release builds");
-        return JS_INVALID_REFERENCE;
-#endif
+        if (!nativeAllowed()) {
+            Chakra::ThrowError(L"NativeModule is only available in debug builds or to plugins listed in the Plugin Trust module");
+            return JS_INVALID_REFERENCE;
+        }
 
         if (!Chakra::VerifyArgCount(argCount, 3, true, true)) return JS_INVALID_REFERENCE;
         if (!Chakra::VerifyParameters({ { arguments[1], JsString }, { arguments[2], JsString } }))

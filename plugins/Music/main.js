@@ -7,7 +7,8 @@ const CONFIG = {
     mpvPath: "mpv",                  // full path if mpv is not on PATH
     ytdlpPath: "yt-dlp",             // full path if yt-dlp is not on PATH
     scriptDir: "C:\\Users\\Public",  // any writable folder for the launcher file
-    volume: 70
+    volume: 70,
+    debug: false                     // true = show a console window with mpv's output (for troubleshooting)
 };
 
 const fsLib = require("filesystem");
@@ -41,7 +42,7 @@ function writeText(path, text) {
 // Run a command line with no visible window.
 function runHidden(cmdline) {
     const file = CONFIG.scriptDir + "\\latite_music_run.vbs";
-    writeText(file, "CreateObject(\"WScript.Shell\").Run " + vbs(cmdline) + ", 0, False\r\n");
+    writeText(file, "CreateObject(\"WScript.Shell\").Run " + vbs(cmdline) + ", " + (CONFIG.debug ? 1 : 0) + ", False\r\n");
     os.openUri(file);
 }
 
@@ -63,11 +64,12 @@ function isUrl(s) { return /^https?:\/\//i.test(s); }
 function play(q) {
     stopMpv();
     pipe = "latite-mpv-" + Date.now();
-    let cmd = "\"" + CONFIG.mpvPath + "\" --no-video --force-window=no --really-quiet --ytdl-format=bestaudio" +
+    const exe = /\s/.test(CONFIG.mpvPath) ? "\"" + CONFIG.mpvPath + "\"" : CONFIG.mpvPath;
+    let cmd = exe + " --no-video --force-window=no" + (CONFIG.debug ? "" : " --really-quiet") + " --ytdl-format=bestaudio" +
         " --volume=" + CONFIG.volume + " --input-ipc-server=\\\\.\\pipe\\" + pipe;
     if (CONFIG.ytdlpPath !== "yt-dlp") cmd += " --script-opts=ytdl_hook-ytdl_path=\"" + CONFIG.ytdlpPath + "\"";
     cmd += " \"" + (isUrl(q) ? q : "ytdl://ytsearch:" + q) + "\"";
-    runHidden(cmd);
+    runHidden(CONFIG.debug ? "cmd /k \"" + cmd + "\"" : cmd);
     say("Playing: " + q);
 }
 

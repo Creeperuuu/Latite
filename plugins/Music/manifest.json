@@ -2,5 +2,5 @@
   "name": "Music",
   "author": "Creeperuuu",
   "version": "1.0.0",
-  "description": "Play YouTube music in game with .play <song>. Backends: mpv + yt-dlp, or BASS."
+  "description": "Play YouTube music in game with .play <song> using mpv + yt-dlp. Works on stock Latite."
 }
